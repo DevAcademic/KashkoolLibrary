@@ -1,0 +1,494 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>مكتبة كشكول</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        :root { --primary: #1b4d1b; --gold: #f1c40f; --danger: #e74c3c; --grey: #888; }
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', Tahoma, sans-serif; }
+        body { background: #f4f6f8; padding-bottom: 80px; }
+        
+        header { background: var(--primary); color: #fff; padding: 15px 20px; display: flex; justify-content: space-between; align-items: center; position: sticky; top: 0; z-index: 99; box-shadow: 0 2px 8px rgba(0,0,0,0.1); }
+        .logo { font-size: 20px; font-weight: 800; user-select: none; cursor: pointer; }
+        .logo i { color: var(--gold); margin-left: 8px; }
+        
+        .customer-login-btn { background: var(--gold); color: var(--primary); border: none; padding: 7px 16px; border-radius: 20px; font-weight: 700; cursor: pointer; transition: 0.2s; }
+
+        .user-header { display: flex; align-items: center; gap: 10px; background: rgba(255,255,255,0.1); padding: 5px 12px 5px 5px; border-radius: 30px; }
+        .user-header span { font-size: 14px; font-weight: bold; }
+        .logout-btn { background: var(--danger); color: #fff; border: none; width: 30px; height: 30px; border-radius: 50%; cursor: pointer; }
+        
+        main { padding: 15px; max-width: 600px; margin: 0 auto; }
+        .search-area { background: #fff; padding: 12px 18px; border-radius: 30px; display: flex; align-items: center; gap: 10px; margin-bottom: 20px; box-shadow: 0 2px 5px rgba(0,0,0,0.05); }
+        .search-area input { border: none; width: 100%; outline: none; font-size: 15px; background: transparent; }
+
+        .quick-links { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 20px; }
+        .quick-link { background: #fff; text-align: center; padding: 15px 0; border-radius: 16px; cursor: pointer; border: 2px solid transparent; box-shadow: 0 2px 5px rgba(0,0,0,0.05); }
+        .quick-link i { font-size: 24px; color: var(--primary); display: block; margin-bottom: 5px; }
+
+        #productGrid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 15px; }
+        .product-card { background: #fff; border-radius: 16px; padding: 15px; text-align: center; box-shadow: 0 2px 5px rgba(0,0,0,0.05); display: flex; flex-direction: column; justify-content: space-between; }
+        .product-card .img-placeholder { background: #eee; height: 110px; border-radius: 10px; display: flex; align-items: center; justify-content: center; color: #bbb; margin-bottom: 10px; }
+        .product-card img { width: 100%; height: 110px; object-fit: cover; border-radius: 10px; margin-bottom: 10px; }
+        .product-card h4 { color: var(--primary); font-size: 15px; margin: 5px 0; }
+        .product-card p { font-weight: bold; font-size: 16px; margin: 5px 0; }
+        .add-cart-btn { background: var(--primary); color: #fff; border: none; padding: 8px 0; border-radius: 20px; width: 100%; cursor: pointer; margin-top: 5px; font-weight: bold; }
+
+        .bottom-nav { position: fixed; bottom: 0; width: 100%; background: #fff; display: flex; justify-content: space-around; padding: 8px 0 10px; border-top: 1px solid #ddd; z-index: 1000; }
+        .nav-item { display: flex; flex-direction: column; align-items: center; color: #888; font-size: 11px; cursor: pointer; position: relative; }
+        .nav-item i { font-size: 20px; margin-bottom: 4px; }
+        .nav-item.active { color: var(--primary); }
+        .badge { position: absolute; top: -5px; right: -8px; background: var(--danger); color: #fff; font-size: 10px; padding: 2px 6px; border-radius: 50%; }
+
+        .modal-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.6); z-index: 2000; justify-content: center; align-items: center; backdrop-filter: blur(2px); }
+        .modal-box { background: #fff; width: 92%; max-width: 400px; padding: 20px; border-radius: 20px; max-height: 90vh; overflow-y: auto; }
+        .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; }
+        .modal-header h2 { color: var(--primary); }
+        .close-modal { font-size: 24px; cursor: pointer; color: #999; }
+        
+        .form-group { margin-bottom: 15px; }
+        .form-group label { display: block; font-weight: 600; margin-bottom: 5px; font-size: 14px; color: #333; }
+        .form-group input, .form-group select { width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 10px; font-size: 15px; }
+        .btn-primary { width: 100%; padding: 12px; background: var(--primary); color: #fff; border: none; border-radius: 12px; font-weight: bold; font-size: 16px; cursor: pointer; margin-top: 10px; }
+        
+        .cart-item { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px solid #eee; }
+        .cart-item-info { flex: 1; text-align: right; }
+        .cart-item-info h4 { font-size: 15px; color: var(--primary); }
+        .cart-item-info p { font-weight: bold; font-size: 16px; margin-top: 3px; }
+        
+        .qty-controls { display: flex; align-items: center; gap: 8px; background: #f0f0f0; border-radius: 15px; padding: 2px 8px; }
+        .qty-controls button { background: var(--primary); color: #fff; border: none; width: 22px; height: 22px; border-radius: 50%; cursor: pointer; font-weight: bold; display: flex; justify-content: center; align-items: center; }
+        .qty-controls span { font-weight: bold; min-width: 15px; text-align: center; }
+        .remove-item-btn { background: var(--danger); color: #fff; border: none; width: 25px; height: 25px; border-radius: 50%; cursor: pointer; margin-right: 10px; font-weight: bold; display: flex; justify-content: center; align-items: center; }
+
+        .delivery-options { display: flex; gap: 10px; margin: 15px 0; }
+        .delivery-options label { flex: 1; text-align: center; padding: 10px; border-radius: 10px; border: 2px solid transparent; background: #f9f9f9; cursor: pointer; }
+        .delivery-options input:checked + label { border-color: var(--primary); background: #e8f5e8; }
+        .cart-total { display: flex; justify-content: space-between; padding: 15px 0; font-size: 18px; font-weight: bold; border-top: 2px solid #eee; margin-top: 10px; color: var(--primary); }
+
+        #adminPanel { display: none; margin-top: 20px; padding: 15px; background: #fff; border-radius: 16px; box-shadow: 0 2px 8px rgba(0,0,0,0.05); }
+        #adminPanel h3 { color: var(--primary); margin-bottom: 15px; }
+        .admin-product-item { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid #eee; font-size: 14px; align-items: center; }
+        .admin-product-item button { background: var(--danger); color: #fff; border: none; padding: 4px 10px; border-radius: 6px; cursor: pointer; font-size: 12px; margin-left: 5px; }
+        
+        #loadingMsg { display: none; text-align: center; color: var(--primary); font-weight: bold; padding: 10px; }
+        .empty-store-msg { color: #888; text-align: center; padding: 30px; background: #fff; border-radius: 16px; border: 2px dashed #ddd; }
+    </style>
+</head>
+<body>
+
+    <header>
+        <div class="logo" id="secretAdminTrigger"><i class="fas fa-book-open"></i> مكتبة كشكول</div>
+        <div id="headerAuth">
+            <button class="customer-login-btn" id="openCustomerLoginBtn"><i class="fas fa-user"></i> دخول</button>
+        </div>
+    </header>
+
+    <main>
+        <div class="search-area">
+            <i class="fas fa-search" style="color:#999;"></i>
+            <input type="text" id="searchInput" placeholder="ابحث عن كتاب، قلم...">
+        </div>
+
+        <div class="quick-links">
+            <div class="quick-link" onclick="filterProducts('الكل')"><i class="fas fa-th-large"></i><span>الكل</span></div>
+            <div class="quick-link" onclick="filterProducts('كتب')"><i class="fas fa-book"></i><span>كتب</span></div>
+            <div class="quick-link" onclick="filterProducts('أقلام')"><i class="fas fa-pen-fancy"></i><span>أقلام</span></div>
+            <div class="quick-link" onclick="filterProducts('قرطاسية')"><i class="fas fa-paperclip"></i><span>قرطاسية</span></div>
+        </div>
+
+        <div id="productGrid"></div>
+        <div id="loadingMsg"><i class="fas fa-spinner fa-spin"></i> جاري إرسال الطلب...</div>
+
+        <div id="adminPanel">
+            <h3><i class="fas fa-cog"></i> إدارة المنتجات</h3>
+            <form id="addProductForm">
+                <div class="form-group"><input type="text" id="prodName" placeholder="اسم المنتج" required></div>
+                <div class="form-group"><input type="number" id="prodPrice" placeholder="السعر" required></div>
+                <div class="form-group"><select id="prodCategory"><option value="كتب">كتب</option><option value="أقلام">أقلام</option><option value="قرطاسية">قرطاسية</option></select></div>
+                <div class="form-group"><input type="text" id="prodImage" placeholder="رابط الصورة" required></div>
+                <button type="submit" class="btn-primary">نشر المنتج إلى قاعدة البيانات</button>
+            </form>
+            <hr style="margin: 20px 0;">
+            <h4 style="margin-bottom: 10px;">المنتجات المنشورة حالياً</h4>
+            <div id="adminProductList"></div>
+        </div>
+    </main>
+
+    <nav class="bottom-nav">
+        <div class="nav-item active"><i class="fas fa-home"></i><span>الرئيسية</span></div>
+        <div class="nav-item" id="cartNavBtn"><i class="fas fa-shopping-cart"></i><span>السلة</span><span class="badge" id="cartBadge">0</span></div>
+        <div class="nav-item" id="profileNavBtn"><i class="fas fa-user"></i><span>حسابي</span></div>
+    </nav>
+
+    <!-- ===== نافذة دخول الزبون ===== -->
+    <div class="modal-overlay" id="customerLoginModal">
+        <div class="modal-box">
+            <div class="modal-header"><h2>تسجيل دخول الزبون</h2><span class="close-modal" onclick="closeModal('customerLoginModal')">×</span></div>
+            <div id="custLoginError" style="color:var(--danger); text-align:center; margin-bottom:10px;"></div>
+            <form id="customerLoginForm">
+                <div class="form-group"><label>البريد الإلكتروني</label><input type="email" id="custLoginEmail" placeholder="example@mail.com" required></div>
+                <div class="form-group"><label>كلمة المرور</label><input type="password" id="custLoginPass" placeholder="********" required></div>
+                <button type="submit" class="btn-primary">دخول</button>
+                <div style="text-align:center; margin-top:15px; font-size:14px; color:#555;">
+                    ليس لديك حساب؟ <span onclick="switchToRegister()" style="color:var(--primary); font-weight:bold; cursor:pointer; text-decoration:underline;">إنشاء حساب جديد</span>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ===== نافذة إنشاء حساب الزبون ===== -->
+    <div class="modal-overlay" id="customerRegisterModal">
+        <div class="modal-box">
+            <div class="modal-header"><h2>إنشاء حساب</h2><span class="close-modal" onclick="closeModal('customerRegisterModal')">×</span></div>
+            <div id="custRegError" style="color:var(--danger); text-align:center; margin-bottom:10px;"></div>
+            <form id="customerRegisterForm">
+                <div class="form-group"><label>الاسم الكامل (عربي، اسم + لقب)</label><input type="text" id="custRegName" placeholder="أحمد علي" required></div>
+                <div class="form-group"><label>البريد الإلكتروني</label><input type="email" id="custRegEmail" placeholder="example@mail.com" required></div>
+                <div class="form-group"><label>رقم الهاتف (10-11 رقم)</label><input type="tel" id="custRegPhone" placeholder="07701234567" required></div>
+                <div class="form-group"><label>كلمة المرور</label><input type="password" id="custRegPass" placeholder="********" required></div>
+                <button type="submit" class="btn-primary">إنشاء الحساب</button>
+                <div style="text-align:center; margin-top:15px; font-size:14px; color:#555;">
+                    لديك حساب؟ <span onclick="switchToLogin()" style="color:var(--primary); font-weight:bold; cursor:pointer; text-decoration:underline;">تسجيل الدخول</span>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ===== نافذة دخول الأدمن السري ===== -->
+    <div class="modal-overlay" id="adminLoginModal">
+        <div class="modal-box">
+            <div class="modal-header"><h2>دخول الأدمن</h2><span class="close-modal" onclick="closeModal('adminLoginModal')">×</span></div>
+            <div id="adminLoginError" style="color:var(--danger); text-align:center; margin-bottom:10px;"></div>
+            <form id="adminLoginForm">
+                <div class="form-group"><label>بريد الأدمن</label><input type="email" id="adminLoginEmail" placeholder="admin@kashkol.com" required></div>
+                <div class="form-group"><label>كلمة مرور الأدمن</label><input type="password" id="adminLoginPass" placeholder="********" required></div>
+                <button type="submit" class="btn-primary">دخول</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- ===== نافذة السلة والطلب ===== -->
+    <div class="modal-overlay" id="cartModal">
+        <div class="modal-box">
+            <div class="modal-header"><h2><i class="fas fa-shopping-cart" style="color:var(--primary);"></i> السلة</h2><span class="close-modal" onclick="closeModal('cartModal')">×</span></div>
+            <div id="cartItemsList"></div>
+            <div class="delivery-options"><input type="radio" name="deliveryType" id="deliveryYes" value="delivery" checked><label for="deliveryYes"><i class="fas fa-truck"></i> توصيل (+1000 د.ع)</label><input type="radio" name="deliveryType" id="deliveryNo" value="pickup"><label for="deliveryNo"><i class="fas fa-store"></i> استلام من المكتبة</label></div>
+            <div id="cartTotalDisplay" class="cart-total"><span>الإجمالي:</span><span id="totalPriceText">0 د.ع</span></div>
+            <form id="checkoutForm">
+                <div class="form-group"><label>المحافظة</label><select id="orderGovernorate" required><option value="">اختر المحافظة...</option><option value="بغداد">بغداد</option><option value="البصرة">البصرة</option><option value="الموصل">الموصل</option><option value="النجف">النجف</option><option value="كربلاء">كربلاء</option><option value="أربيل">أربيل</option></select></div>
+                <div class="form-group"><label>أقرب نقطة دالة</label><input type="text" id="orderAddress" placeholder="مثال: قرب جامع النور" required></div>
+                <button type="submit" class="btn-primary" id="submitOrderBtn"><i class="fas fa-check-circle"></i> تأكيد الطلب</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- ===== نافذة الملف الشخصي (حسابي) ===== -->
+    <div class="modal-overlay" id="profileModal">
+        <div class="modal-box">
+            <div class="modal-header"><h2><i class="fas fa-user-circle" style="color:var(--primary);"></i> حسابي</h2><span class="close-modal" onclick="closeModal('profileModal')">×</span></div>
+            <div id="profileContent" style="text-align:center; color:#888; padding:20px;">يرجى تسجيل الدخول لعرض ملفك الشخصي.</div>
+        </div>
+    </div>
+
+    <script>
+        // ==========================================================
+        // الإعدادات النهائية
+        // ==========================================================
+        const SUPABASE_URL = "https://avluybqcqzatoqksycqm.supabase.co";
+        const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImF2bHV5YnFjcXphdG9xa3N5Y3FtIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODYxMTc0NDQsImV4cCI6MjEwMTY5MzQ0NH0.nvbBEP-qYkWMtWfdMLDTZ-YgUxRvP3_fYJAF1wdIZo0";
+
+        const ADMIN_EMAIL = "sajadsarmd200@gmail.com";
+        const ADMIN_PASS = "admin";
+        const BOT_TOKEN = "8850217203:AAGKNDM8h4vkyKrvMLZGGub37MvNLhYCyls";
+        const ADMIN_CHAT_ID = "8646006785";
+
+        let allProducts = [];
+        let cart = JSON.parse(localStorage.getItem('kashkol_cart')) || [];
+        let isLoggedIn = false;
+        let currentCustomer = null;
+
+        function saveCart() { localStorage.setItem('kashkol_cart', JSON.stringify(cart)); updateBadge(); }
+        function updateBadge() { let total = 0; cart.forEach(i => total += i.quantity); document.getElementById('cartBadge').innerText = total; }
+
+        function openModal(id) { document.getElementById(id).style.display = 'flex'; }
+        function closeModal(id) { document.getElementById(id).style.display = 'none'; }
+        function switchToRegister() { closeModal('customerLoginModal'); openModal('customerRegisterModal'); }
+        function switchToLogin() { closeModal('customerRegisterModal'); openModal('customerLoginModal'); }
+
+        // ==========================================================
+        // جلب المنتجات
+        // ==========================================================
+        async function fetchProductsFromDB() {
+            const grid = document.getElementById('productGrid');
+            grid.innerHTML = `<div style="text-align:center; padding:20px; color:#888;"><i class="fas fa-spinner fa-spin"></i> جاري التحميل...</div>`;
+            try {
+                const response = await fetch(`${SUPABASE_URL}/rest/v1/products?select=*`, {
+                    headers: { 'apikey': SUPABASE_ANON_KEY, 'Authorization': `Bearer ${SUPABASE_ANON_KEY}` }
+                });
+                if (!response.ok) throw new Error('فشل الاتصال');
+                const data = await response.json();
+                if (!data || data.length === 0) {
+                    grid.innerHTML = `<div class="empty-store-msg"><i class="fas fa-store-slash"></i> المتجر فارغ.<br><small>اضغط على الاسم 5 مرات لإضافة منتجات.</small></div>`;
+                    return;
+                }
+                allProducts = data;
+                renderProducts(allProducts);
+            } catch (err) {
+                grid.innerHTML = `<div style="text-align:center; padding:20px; color:red; background:#fff; border-radius:10px;"><i class="fas fa-exclamation-triangle"></i> تعذر الاتصال بقاعدة البيانات.</div>`;
+            }
+        }
+
+        function renderProducts(products) {
+            const grid = document.getElementById('productGrid');
+            grid.innerHTML = '';
+            products.forEach(p => {
+                const imgHtml = p.image_url ? `<img src="${p.image_url}" alt="${p.name}">` : `<div class="img-placeholder"><i class="fas fa-image"></i></div>`;
+                grid.innerHTML += `<div class="product-card">${imgHtml}<h4>${p.name}</h4><p>${p.price} د.ع</p><button class="add-cart-btn" onclick="addToCart(${p.id})"><i class="fas fa-cart-plus"></i> أضف للسلة</button></div>`;
+            });
+        }
+
+        // الفلترة والبحث
+        function filterProducts(cat) {
+            if(cat === 'الكل') renderProducts(allProducts);
+            else renderProducts(allProducts.filter(p => p.category === cat));
+        }
+        document.getElementById('searchInput').oninput = function() {
+            const val = this.value.toLowerCase();
+            if(!val) renderProducts(allProducts);
+            else renderProducts(allProducts.filter(p => p.name.toLowerCase().includes(val)));
+        };
+
+        // السلة والكمية والحذف
+        function addToCart(id) {
+            if(!isLoggedIn) { alert("يجب تسجيل الدخول أولاً!"); return; }
+            const existing = cart.find(i => i.product.id === id);
+            if(existing) existing.quantity += 1;
+            else { const p = allProducts.find(i => i.id === id); cart.push({ product: p, quantity: 1 }); }
+            saveCart(); renderCart();
+        }
+        function changeQuantity(index, change) {
+            if(cart[index].quantity + change <= 0) cart.splice(index, 1);
+            else cart[index].quantity += change;
+            saveCart(); renderCart();
+        }
+        function removeItem(index) {
+            cart.splice(index, 1);
+            saveCart();
+            renderCart();
+        }
+
+        document.getElementById('cartNavBtn').onclick = () => { 
+            if(!isLoggedIn) { alert("يجب تسجيل الدخول أولاً!"); return; } 
+            renderCart(); 
+            openModal('cartModal'); 
+        };
+
+        function renderCart() {
+            const list = document.getElementById('cartItemsList');
+            const totalEl = document.getElementById('totalPriceText');
+            if(cart.length === 0) {
+                list.innerHTML = `<div style="text-align:center; padding:20px; color:#888;">السلة فارغة.</div>`;
+                totalEl.innerText = '0 د.ع'; return;
+            }
+            let subtotal = 0;
+            list.innerHTML = '';
+            cart.forEach((item, index) => {
+                const price = item.product.price * item.quantity;
+                subtotal += price;
+                list.innerHTML += `
+                    <div class="cart-item">
+                        <div class="cart-item-info">
+                            <h4>${item.product.name}</h4>
+                            <p>${price} د.ع</p>
+                        </div>
+                        <div style="display:flex; align-items:center;">
+                            <button class="remove-item-btn" onclick="removeItem(${index})">×</button>
+                            <div class="qty-controls">
+                                <button onclick="changeQuantity(${index}, -1)">-</button>
+                                <span>${item.quantity}</span>
+                                <button onclick="changeQuantity(${index}, 1)">+</button>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            });
+            const delivery = document.querySelector('input[name="deliveryType"]:checked').value === 'delivery' ? 1000 : 0;
+            totalEl.innerText = (subtotal + delivery) + ' د.ع';
+        }
+        document.querySelectorAll('input[name="deliveryType"]').forEach(el => { 
+            el.addEventListener('change', renderCart); 
+        });
+
+        // دخول وإنشاء حساب الزبون
+        document.getElementById('openCustomerLoginBtn').onclick = () => openModal('customerLoginModal');
+        document.getElementById('profileNavBtn').onclick = () => openModal('profileModal');
+        
+        document.getElementById('customerLoginForm').onsubmit = function(e) {
+            e.preventDefault();
+            const email = document.getElementById('custLoginEmail').value;
+            const pass = document.getElementById('custLoginPass').value;
+            if(email && pass) { isLoggedIn = true; currentCustomer = { email: email }; closeModal('customerLoginModal'); updateCustomerUI(); }
+            else document.getElementById('custLoginError').innerText = "أدخل البريد وكلمة المرور";
+        };
+        
+        document.getElementById('customerRegisterForm').onsubmit = function(e) {
+            e.preventDefault();
+            const name = document.getElementById('custRegName').value.trim();
+            const email = document.getElementById('custRegEmail').value;
+            const phone = document.getElementById('custRegPhone').value.trim();
+            const pass = document.getElementById('custRegPass').value;
+            const err = document.getElementById('custRegError');
+            const nameParts = name.split(' ').filter(p => p.length > 0);
+            if (!/^[\u0600-\u06FF\s]+$/.test(name) || nameParts.length < 2) { err.innerText = "الاسم عربي وكلمتين على الأقل."; return; }
+            if (!/^[0-9]{10,11}$/.test(phone)) { err.innerText = "رقم الهاتف 10 أو 11 رقم فقط."; return; }
+            if(name && email && phone && pass) { isLoggedIn = true; currentCustomer = { name, email, phone }; closeModal('customerRegisterModal'); updateCustomerUI(); }
+            else err.innerText = "املأ جميع الحقول بشكل صحيح.";
+        };
+        
+        function updateCustomerUI() {
+            const name = currentCustomer.name || currentCustomer.email.split('@')[0];
+            document.getElementById('openCustomerLoginBtn').style.display = 'none';
+            document.getElementById('headerAuth').innerHTML = `<div class="user-header"><span>👤 ${name}</span><button class="logout-btn" onclick="location.reload()"><i class="fas fa-sign-out-alt"></i></button></div>`;
+            if(currentCustomer.name) document.getElementById('profileContent').innerHTML = `<div style="text-align:right; padding:10px;"><p><strong>الاسم:</strong> ${currentCustomer.name}</p><p><strong>البريد:</strong> ${currentCustomer.email}</p><p><strong>رقم الهاتف:</strong> ${currentCustomer.phone}</p></div>`;
+            else document.getElementById('profileContent').innerHTML = `<div style="text-align:center; padding:20px;">مرحباً، ${currentCustomer.email}</div>`;
+        }
+
+        // دخول الأدمن السري
+        let clicks = 0;
+        document.getElementById('secretAdminTrigger').onclick = function() { clicks++; if(clicks === 5) { clicks = 0; openModal('adminLoginModal'); } };
+        document.getElementById('adminLoginForm').onsubmit = function(e) {
+            e.preventDefault();
+            const email = document.getElementById('adminLoginEmail').value;
+            const pass = document.getElementById('adminLoginPass').value;
+            if(email === ADMIN_EMAIL && pass === ADMIN_PASS) { 
+                closeModal('adminLoginModal'); 
+                document.getElementById('adminPanel').style.display = 'block'; 
+                renderAdminList(); 
+                alert("تم دخول الأدمن!"); 
+            }
+            else document.getElementById('adminLoginError').innerText = "بيانات غير صحيحة!";
+        };
+
+        // زر النشر
+        document.getElementById('addProductForm').onsubmit = async function(e) {
+            e.preventDefault();
+            const name = document.getElementById('prodName').value;
+            const price = parseInt(document.getElementById('prodPrice').value);
+            const category = document.getElementById('prodCategory').value;
+            const img = document.getElementById('prodImage').value;
+            
+            const response = await fetch(`${SUPABASE_URL}/rest/v1/products`, {
+                method: 'POST',
+                headers: {
+                    'apikey': SUPABASE_ANON_KEY,
+                    'Authorization': `Bearer ${SUPABASE_ANON_KEY}`,
+                    'Content-Type': 'application/json',
+                    'Prefer': 'return=minimal'
+                },
+                body: JSON.stringify([{ name, price, category, image_url: img }])
+            });
+            if (response.ok) { alert("تم نشر المنتج بنجاح!"); document.getElementById('addProductForm').reset(); fetchProductsFromDB(); renderAdminList(); }
+            else { const errMsg = await response.text(); alert("خطأ في النشر: " + errMsg); }
+        };
+
+        async function renderAdminList() {
+            const list = document.getElementById('adminProductList');
+            list.innerHTML = `<div style="color:#888; text-align:center;">جاري التحميل...</div>`;
+            const response = await fetch(`${SUPABASE_URL}/rest/v1/products?select=*`, {
+                headers: { 'apikey': SUPABASE_ANON_KEY, 'Authorization': `Bearer ${SUPABASE_ANON_KEY}` }
+            });
+            if (!response.ok) return;
+            const data = await response.json();
+            if(!data || data.length === 0) { list.innerHTML = `<div style="color:#888; text-align:center;">لا توجد منتجات.</div>`; return; }
+            list.innerHTML = '';
+            data.forEach(p => { list.innerHTML += `<div class="admin-product-item"><span><strong>${p.name}</strong> (${p.price} د.ع)</span><div><button onclick="deleteProduct(${p.id})">🗑️</button></div></div>`; });
+        }
+
+        async function deleteProduct(id) {
+            if(confirm("هل أنت متأكد من الحذف؟")) {
+                const response = await fetch(`${SUPABASE_URL}/rest/v1/products?id=eq.${id}`, {
+                    method: 'DELETE',
+                    headers: { 'apikey': SUPABASE_ANON_KEY, 'Authorization': `Bearer ${SUPABASE_ANON_KEY}` }
+                });
+                if(response.ok) { fetchProductsFromDB(); renderAdminList(); } else alert("خطأ في الحذف");
+            }
+        }
+
+        // ==========================================================
+        // إرسال الطلب إلى تيليجرام (مع الصور)
+        // ==========================================================
+        document.getElementById('checkoutForm').onsubmit = async function(e) {
+            e.preventDefault();
+            if(cart.length === 0) { alert("السلة فارغة!"); return; }
+
+            const name = currentCustomer.name || currentCustomer.email || "زائر";
+            const phone = currentCustomer.phone || "غير مسجل";
+            const gov = document.getElementById('orderGovernorate').value;
+            const addr = document.getElementById('orderAddress').value;
+            const delivery = document.querySelector('input[name="deliveryType"]:checked').value;
+            const deliveryPrice = delivery === 'delivery' ? 1000 : 0;
+            const subtotal = cart.reduce((s, i) => s + (i.product.price * i.quantity), 0);
+            const total = subtotal + deliveryPrice;
+            
+            // إعداد قائمة المنتجات مع الصور (لإرسالها للأدمن)
+            let list = "";
+            cart.forEach(p => { 
+                // إذا كان للمنتج صورة، نضيفها ضمن الرسالة
+                const imgText = p.product.image_url ? `🖼️ [رابط الصورة](${p.product.image_url})` : "";
+                list += `▫️ ${p.product.name} (x${p.quantity}) : ${p.product.price * p.quantity} د.ع\n${imgText}\n`; 
+            });
+
+            const msg = `
+📦 **طلب جديد من مكتبة كشكول!**
+────────────────
+👤 **الزبون:** ${name}
+📞 **رقم الهاتف:** ${phone}
+📍 **المحافظة:** ${gov}
+📍 **أقرب نقطة دالة:** ${addr}
+🚚 **التوصيل:** ${delivery === 'delivery' ? 'توصيل (+1000 د.ع)' : 'استلام من الفرع'}
+
+📋 **المنتجات المطلوبة (مع الصور):**
+${list}
+────────────────
+💵 **السعر الكلي:** ${total} د.ع
+🕒 **وقت الطلب:** ${new Date().toLocaleString()}
+            `;
+
+            document.getElementById('loadingMsg').style.display = 'block'; 
+            document.getElementById('submitOrderBtn').disabled = true;
+
+            // 1. إرسال رسالة للزبون
+            document.getElementById('loadingMsg').innerText = "جاري تجهيز طلبك، سنتواصل معك قريباً...";
+
+            try {
+                // 2. إرسال التفاصيل للأدمن (أنت)
+                const res = await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/sendMessage`, { 
+                    method: 'POST', 
+                    headers: { 'Content-Type': 'application/json' }, 
+                    body: JSON.stringify({ chat_id: ADMIN_CHAT_ID, text: msg, parse_mode: 'Markdown' }) 
+                });
+                const result = await res.json();
+
+                document.getElementById('loadingMsg').style.display = 'none'; 
+                document.getElementById('submitOrderBtn').disabled = false;
+
+                if(result.ok) { 
+                    alert("✅ تم إرسال طلبك! جاري تجهيز الطلب وسنراسلك قريباً.");
+                    cart = []; saveCart(); closeModal('cartModal'); 
+                } else { 
+                    alert("❌ حدث خطأ أثناء إرسال الطلب، حاول مرة أخرى."); 
+                }
+            } catch(e) { 
+                document.getElementById('loadingMsg').style.display = 'none'; 
+                document.getElementById('submitOrderBtn').disabled = false; 
+                alert("خطأ في الاتصال، تأكد من الإنترنت."); 
+            }
+        };
+
+        document.addEventListener('DOMContentLoaded', fetchProductsFromDB);
+    </script>
+</body>
+</html>
