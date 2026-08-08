@@ -11,7 +11,7 @@
         :root { --primary: #1a1a1a; --gold: #c9a84c; --danger: #dc3545; --success: #28a745; --warning: #ffc107; --bg: #f8f9fa; --card-shadow: 0 4px 15px rgba(0,0,0,0.08); }
         body { background: var(--bg); padding-bottom: 80px; }
 
-        header { background: var(--primary); color: #fff; padding: 12px 20px; display: flex; justify-content: space-between; align-items: center; position: sticky; top:0; z-index:99; box-shadow:0 2px 15px rgba(0,0,0,0.15); }
+        header { background: var(--primary); color: #fff; padding: 12px 10px; display: flex; justify-content: space-between; align-items: center; position: sticky; top:0; z-index:99; box-shadow:0 2px 15px rgba(0,0,0,0.15); }
         .logo-wrapper { display: flex; align-items: center; gap: 12px; cursor: pointer; }
         .logo-wrapper img { height: 42px; width: auto; border-radius: 8px; filter: drop-shadow(0 2px 4px rgba(0,0,0,0.2)); }
         .logo-text { font-size: 22px; font-weight: 900; display: flex; align-items: center; gap: 6px; }
@@ -226,7 +226,7 @@
             <div class="modal-header"><h2>دخول الأدمن</h2><span class="close-modal" onclick="closeModal('adminLoginModal')">×</span></div>
             <div id="adminLoginError" class="error-box"></div>
             <form id="adminLoginForm">
-                <div class="form-group"><label>بريد الأدمن</label><input type="email" id="adminLoginEmail" placeholder="admin@kashkol.com" required></div>
+                <div class="form-group"><label>بريد الأدمن</label><input type="email" id="adminLoginEmail" placeholder="" required></div>
                 <div class="form-group"><label>كلمة المرور</label><input type="password" id="adminLoginPass" placeholder="********" required></div>
                 <button type="submit" class="btn-primary">دخول</button>
             </form>
