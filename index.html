@@ -49,9 +49,6 @@
         .fav-btn i{font-size:22px;filter:drop-shadow(0 2px 8px rgba(0,0,0,0.5))}
         .product-card h4{color:#1a1a1a;font-size:15px;font-weight:800;margin:4px 0 2px;line-height:1.4;height:2.6em;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
         .product-card p.price{font-weight:800;font-size:17px;color:#2c3e50;margin:4px 0 10px}
-        .product-card .stock-info{font-size:12px;color:#6b7280;margin-bottom:8px;display:flex;align-items:center;gap:5px}
-        .product-card .stock-info .in-stock{color:var(--success)}
-        .product-card .stock-info .out-stock{color:var(--danger)}
         .add-cart-btn{background:#1a1a1a;color:#fff;border:none;padding:10px 0;border-radius:40px;font-weight:700;cursor:pointer;transition:.2s;font-size:14px;display:flex;align-items:center;justify-content:center;gap:6px;margin-top:auto}
         .add-cart-btn:hover{background:#333;transform:scale(1.02)}
         .add-cart-btn:disabled{opacity:.5;cursor:not-allowed;transform:none}
@@ -118,7 +115,6 @@
         .order-status-processing{background:#17a2b8;color:#fff}
         .order-status-completed{background:var(--success);color:#fff}
         .order-status-cancelled{background:var(--danger);color:#fff}
-        .order-limit-msg{background:#fde8e8;border-radius:12px;padding:15px;color:#c0392b;font-weight:700;text-align:center;margin-bottom:12px;border-right:4px solid #c0392b;display:none}
         @media (max-width:480px){#productGrid{gap:12px}.product-card .img-wrap{height:130px}.quick-links{gap:8px}.quick-link{padding:12px 0}.quick-link i{font-size:18px}.quick-link span{font-size:12px}}
     </style>
 </head>
@@ -147,15 +143,11 @@
     </div>
     <div id="productGrid"></div>
     <div id="loadingMsg"><i class="fas fa-spinner fa-spin"></i> جاري إرسال الطلب...</div>
-    <div class="order-limit-msg" id="orderLimitMsg">
-        <i class="fas fa-clock"></i> ⛔ تم تجاوز عدد الطلبات المسموح بها يومياً (5 طلبات)
-    </div>
     <div id="adminPanel">
         <h3><i class="fas fa-cog"></i> إدارة المنتجات</h3>
         <form id="addProductForm">
             <div class="form-group"><input type="text" id="prodName" placeholder="اسم المنتج" required></div>
             <div class="form-group"><input type="number" id="prodPrice" placeholder="السعر" required></div>
-            <div class="form-group"><input type="number" id="prodStock" placeholder="الكمية المتاحة" required value="10"></div>
             <div class="form-group"><select id="prodCategory"><option value="كتب">كتب</option><option value="أقلام">أقلام</option><option value="قرطاسية">قرطاسية</option></select></div>
             <div class="form-group"><input type="text" id="prodImage" placeholder="رابط الصورة" value=""></div>
             <div class="form-group"><textarea id="prodDescription" placeholder="وصف المنتج" rows="3"></textarea></div>
@@ -225,7 +217,6 @@
             <input type="hidden" id="editProductId">
             <div class="form-group"><label>اسم المنتج</label><input type="text" id="editProdName" required></div>
             <div class="form-group"><label>السعر</label><input type="number" id="editProdPrice" required></div>
-            <div class="form-group"><label>الكمية المتاحة</label><input type="number" id="editProdStock" required></div>
             <div class="form-group"><label>القسم</label><select id="editProdCategory"><option value="كتب">كتب</option><option value="أقلام">أقلام</option><option value="قرطاسية">قرطاسية</option></select></div>
             <div class="form-group"><label>رابط الصورة</label><input type="text" id="editProdImage" placeholder="رابط الصورة"></div>
             <div class="form-group"><label>الوصف</label><textarea id="editProdDescription" rows="3"></textarea></div>
@@ -287,7 +278,6 @@ const ADMIN_PASSWORD = "Kashkool102Zbe#";
 const TELEGRAM_BOT_TOKEN = "8850217203:AAGKNDM8h4vkyKrvMLZGGub37MvNLhYCyls";
 const TELEGRAM_CHAT_ID = "8646006785";
 
-const MAX_ORDERS_PER_DAY = 5;
 const CLEANUP_INTERVAL = 48 * 60 * 60 * 1000;
 
 let allProducts = [], cart = JSON.parse(localStorage.getItem('kashkol_cart')) || [];
@@ -310,44 +300,8 @@ function cleanupOrders() {
             orders = newOrders;
             localStorage.setItem('kashkol_orders', JSON.stringify(orders));
             localStorage.setItem('kashkol_last_cleanup', now.toString());
-            localStorage.removeItem('kashkol_daily_orders');
         }
     }
-}
-
-// ============================================================
-// التحقق من عدد الطلبات اليومية
-// ============================================================
-function canPlaceOrder() {
-    const today = new Date().toDateString();
-    const dailyOrders = JSON.parse(localStorage.getItem('kashkol_daily_orders')) || { date: today, count: 0 };
-    if (dailyOrders.date !== today) {
-        dailyOrders.date = today;
-        dailyOrders.count = 0;
-        localStorage.setItem('kashkol_daily_orders', JSON.stringify(dailyOrders));
-        return true;
-    }
-    return dailyOrders.count < MAX_ORDERS_PER_DAY;
-}
-
-function incrementDailyOrders() {
-    const today = new Date().toDateString();
-    const dailyOrders = JSON.parse(localStorage.getItem('kashkol_daily_orders')) || { date: today, count: 0 };
-    if (dailyOrders.date !== today) {
-        dailyOrders.date = today;
-        dailyOrders.count = 0;
-    }
-    dailyOrders.count++;
-    localStorage.setItem('kashkol_daily_orders', JSON.stringify(dailyOrders));
-}
-
-function getRemainingOrders() {
-    const today = new Date().toDateString();
-    const dailyOrders = JSON.parse(localStorage.getItem('kashkol_daily_orders')) || { date: today, count: 0 };
-    if (dailyOrders.date !== today) {
-        return MAX_ORDERS_PER_DAY;
-    }
-    return Math.max(0, MAX_ORDERS_PER_DAY - dailyOrders.count);
 }
 
 // ============================================================
@@ -416,7 +370,6 @@ function renderProducts(products) {
         const img = p.image_url ? `<img src="${p.image_url}" alt="${p.name}" loading="lazy">` : `<div class="placeholder-icon"><i class="fas fa-image"></i></div>`;
         const fav = isFav(p.id) ? 'active' : '';
         const inStock = p.stock !== undefined && p.stock > 0;
-        const stockText = p.stock !== undefined ? (inStock ? `<span class="in-stock"><i class="fas fa-check-circle"></i> ${p.stock} قطعة متاحة</span>` : `<span class="out-stock"><i class="fas fa-times-circle"></i> غير متوفر</span>`) : '';
         grid.innerHTML += `
             <div class="product-card" onclick="openProductDetail(${p.id})">
                 <div class="img-wrap">
@@ -433,7 +386,7 @@ function renderProducts(products) {
 }
 
 // ============================================================
-// تفاصيل المنتج (بدون عرض الكمية)
+// تفاصيل المنتج
 // ============================================================
 function openProductDetail(id) {
     const product = allProducts.find(p => p.id === id);
@@ -627,8 +580,6 @@ function renderProfile() {
             <hr style="margin:16px 0;">
             <h4 style="margin-bottom:12px;">طلباتي السابقة</h4>
             ${ordersHtml || '<p style="color:#6b7280;">لا توجد طلبات سابقة</p>'}
-            <hr style="margin:16px 0;">
-            <p><strong>الطلبات المتبقية اليوم:</strong> ${getRemainingOrders()} من ${MAX_ORDERS_PER_DAY}</p>
         </div>
     `;
 }
@@ -661,7 +612,6 @@ document.getElementById('addProductForm').onsubmit = async function(e) {
     e.preventDefault();
     const name = document.getElementById('prodName').value.trim();
     const price = parseInt(document.getElementById('prodPrice').value);
-    const stock = parseInt(document.getElementById('prodStock').value) || 0;
     const category = document.getElementById('prodCategory').value;
     const image_url = document.getElementById('prodImage').value.trim() || 'https://picsum.photos/200/280?random=' + Date.now();
     const description = document.getElementById('prodDescription').value.trim();
@@ -672,12 +622,11 @@ document.getElementById('addProductForm').onsubmit = async function(e) {
         const res = await fetch(`${SUPABASE_URL}/rest/v1/products`, {
             method: 'POST',
             headers: { 'apikey': SUPABASE_ANON_KEY, 'Authorization': `Bearer ${SUPABASE_ANON_KEY}`, 'Content-Type': 'application/json', 'Prefer': 'return=minimal' },
-            body: JSON.stringify({ name, price, stock, category, image_url, description })
+            body: JSON.stringify({ name, price, category, image_url, description })
         });
         if (res.ok) {
             alert('تم نشر المنتج بنجاح');
             document.getElementById('addProductForm').reset();
-            document.getElementById('prodStock').value = 10;
             fetchProducts();
             renderAdminList();
         } else {
@@ -703,7 +652,7 @@ async function renderAdminList() {
                 <div class="admin-product-item">
                     <div class="product-info">
                         <div class="prod-name">${p.name}</div>
-                        <div class="prod-details">${p.price} د.ع | ${p.category} | المخزون: ${p.stock || 0}</div>
+                        <div class="prod-details">${p.price} د.ع | ${p.category}</div>
                     </div>
                     <div class="product-actions">
                         <button class="edit-btn" onclick="openEditModal(${p.id})"><i class="fas fa-edit"></i> تعديل</button>
@@ -721,7 +670,6 @@ function openEditModal(id) {
     document.getElementById('editProductId').value = product.id;
     document.getElementById('editProdName').value = product.name;
     document.getElementById('editProdPrice').value = product.price;
-    document.getElementById('editProdStock').value = product.stock || 0;
     document.getElementById('editProdCategory').value = product.category;
     document.getElementById('editProdImage').value = product.image_url || '';
     document.getElementById('editProdDescription').value = product.description || '';
@@ -734,7 +682,6 @@ document.getElementById('editProductForm').onsubmit = async function(e) {
     const id = document.getElementById('editProductId').value;
     const name = document.getElementById('editProdName').value.trim();
     const price = parseInt(document.getElementById('editProdPrice').value);
-    const stock = parseInt(document.getElementById('editProdStock').value) || 0;
     const category = document.getElementById('editProdCategory').value;
     const image_url = document.getElementById('editProdImage').value.trim() || 'https://picsum.photos/200/280?random=' + Date.now();
     const description = document.getElementById('editProdDescription').value.trim();
@@ -745,7 +692,7 @@ document.getElementById('editProductForm').onsubmit = async function(e) {
         const res = await fetch(`${SUPABASE_URL}/rest/v1/products?id=eq.${id}`, {
             method: 'PATCH',
             headers: { 'apikey': SUPABASE_ANON_KEY, 'Authorization': `Bearer ${SUPABASE_ANON_KEY}`, 'Content-Type': 'application/json', 'Prefer': 'return=minimal' },
-            body: JSON.stringify({ name, price, stock, category, image_url, description })
+            body: JSON.stringify({ name, price, category, image_url, description })
         });
         if (res.ok) {
             alert('تم تحديث المنتج بنجاح');
@@ -819,15 +766,6 @@ function updateOrderStatus(orderId, status) {
 // ============================================================
 document.getElementById('checkoutForm').addEventListener('submit', async function(e) {
     e.preventDefault();
-
-    if (!canPlaceOrder()) {
-        document.getElementById('orderLimitMsg').style.display = 'block';
-        setTimeout(() => {
-            document.getElementById('orderLimitMsg').style.display = 'none';
-        }, 5000);
-        alert(`⛔ تم تجاوز عدد الطلبات المسموح بها يومياً (${MAX_ORDERS_PER_DAY} طلبات)\nالرجاء المحاولة غداً`);
-        return;
-    }
 
     if (!cart || cart.length === 0) {
         alert('❌ السلة فارغة! أضف منتجات أولاً');
@@ -903,8 +841,6 @@ ${productsList}
     };
     orders.push(order);
     localStorage.setItem('kashkol_orders', JSON.stringify(orders));
-    
-    incrementDailyOrders();
 
     const loadingMsg = document.getElementById('loadingMsg');
     const submitBtn = document.getElementById('submitOrderBtn');
@@ -932,8 +868,7 @@ ${productsList}
         submitBtn.innerHTML = '<i class="fas fa-check-circle"></i> تأكيد الطلب';
 
         if (result.ok) {
-            const remaining = getRemainingOrders();
-            alert(`✅ تم إرسال طلبك بنجاح!\n📋 رقم الطلب: ${orderId}\n📱 سيتم التواصل معك قريباً\n\n📊 الطلبات المتبقية اليوم: ${remaining}`);
+            alert(`✅ تم إرسال طلبك بنجاح!\n📋 رقم الطلب: ${orderId}\n📱 سيتم التواصل معك قريباً`);
             cart = [];
             saveCart();
             closeModal('cartModal');
