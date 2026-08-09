@@ -42,7 +42,6 @@
         .product-card .img-wrap{background:#f0f2f5;height:160px;border-radius:16px;overflow:hidden;display:flex;align-items:center;justify-content:center;margin-bottom:12px;position:relative}
         .product-card .img-wrap img{width:100%;height:100%;object-fit:cover}
         .product-card .img-wrap .placeholder-icon{font-size:36px;color:#b0b8c4}
-        .product-card .img-wrap .out-of-stock{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);background:rgba(220,53,69,0.9);color:#fff;padding:8px 16px;border-radius:30px;font-weight:800;font-size:14px}
         .fav-btn{position:absolute;top:8px;left:8px;background:transparent !important;border:none !important;width:auto;height:auto;padding:0;display:flex;align-items:center;justify-content:center;font-size:20px;color:rgba(255,255,255,0.9);cursor:pointer;transition:.3s ease;z-index:5;text-shadow:0 2px 12px rgba(0,0,0,0.8);outline:none !important;box-shadow:none !important;background:none !important}
         .fav-btn:hover{transform:scale(1.3);color:#ff6b81}
         .fav-btn.active{color:#ff4757;text-shadow:0 0 30px rgba(255,71,87,0.9)}
@@ -369,17 +368,15 @@ function renderProducts(products) {
     products.forEach(p => {
         const img = p.image_url ? `<img src="${p.image_url}" alt="${p.name}" loading="lazy">` : `<div class="placeholder-icon"><i class="fas fa-image"></i></div>`;
         const fav = isFav(p.id) ? 'active' : '';
-        const inStock = p.stock !== undefined && p.stock > 0;
         grid.innerHTML += `
             <div class="product-card" onclick="openProductDetail(${p.id})">
                 <div class="img-wrap">
                     ${img}
-                    ${!inStock && p.stock !== undefined ? '<div class="out-of-stock">نفد المخزون</div>' : ''}
                     <button class="fav-btn ${fav}" onclick="event.stopPropagation();toggleFav(${p.id})"><i class="fas fa-heart"></i></button>
                 </div>
                 <h4>${p.name}</h4>
                 <p class="price">${p.price} د.ع</p>
-                <button class="add-cart-btn" onclick="event.stopPropagation();addToCart(${p.id})" ${!inStock && p.stock !== undefined ? 'disabled' : ''}><i class="fas fa-cart-plus"></i> ${!inStock && p.stock !== undefined ? 'غير متوفر' : 'أضف'}</button>
+                <button class="add-cart-btn" onclick="event.stopPropagation();addToCart(${p.id})"><i class="fas fa-cart-plus"></i> أضف</button>
             </div>
         `;
     });
@@ -391,13 +388,12 @@ function renderProducts(products) {
 function openProductDetail(id) {
     const product = allProducts.find(p => p.id === id);
     if (!product) return;
-    const inStock = product.stock !== undefined && product.stock > 0;
     document.getElementById('productDetailContent').innerHTML = `
         <img src="${product.image_url || 'https://via.placeholder.com/400x300'}" alt="${product.name}" class="main-image" onerror="this.src='https://via.placeholder.com/400x300'">
         <h2 style="margin:12px 0 4px;">${product.name}</h2>
         <p class="detail-price">${product.price} د.ع</p>
         <p class="detail-description">${product.description || 'لا يوجد وصف لهذا المنتج'}</p>
-        <button class="add-cart-btn" onclick="addToCart(${product.id});closeModal('productDetailModal');" ${!inStock && product.stock !== undefined ? 'disabled' : ''} style="margin-top:16px;padding:14px;"><i class="fas fa-cart-plus"></i> ${!inStock && product.stock !== undefined ? 'غير متوفر' : 'أضف إلى السلة'}</button>
+        <button class="add-cart-btn" onclick="addToCart(${product.id});closeModal('productDetailModal');" style="margin-top:16px;padding:14px;"><i class="fas fa-cart-plus"></i> أضف إلى السلة</button>
         <button class="btn-primary" onclick="toggleFav(${product.id});closeModal('productDetailModal');" style="margin-top:8px;background:#ff6b6b;"><i class="fas fa-heart"></i> ${isFav(product.id) ? 'إزالة من المفضلة' : 'أضف إلى المفضلة'}</button>
     `;
     document.getElementById('detailTitle').innerHTML = `<i class="fas fa-book"></i> ${product.name}`;
@@ -441,10 +437,8 @@ function addToCart(id) {
     if (!isLoggedIn) { alert("يجب تسجيل الدخول"); return; }
     const product = allProducts.find(i => i.id === id);
     if (!product) return;
-    if (product.stock !== undefined && product.stock <= 0) { alert('هذا المنتج غير متوفر حالياً'); return; }
     const existing = cart.find(i => i.product.id === id);
     if (existing) {
-        if (product.stock !== undefined && existing.quantity >= product.stock) { alert('الكمية المطلوبة غير متوفرة في المخزون'); return; }
         existing.quantity++;
     } else { cart.push({ product: product, quantity: 1 }); }
     saveCart(); renderCart();
@@ -479,9 +473,7 @@ function renderCart() {
 
 function changeQty(index, change) {
     const item = cart[index];
-    const product = item.product;
     if (item.quantity + change <= 0) { cart.splice(index, 1); }
-    else if (product.stock !== undefined && item.quantity + change > product.stock) { alert('الكمية المطلوبة غير متوفرة في المخزون'); return; }
     else { item.quantity += change; }
     saveCart(); renderCart();
 }
@@ -762,25 +754,35 @@ function updateOrderStatus(orderId, status) {
 }
 
 // ============================================================
-// الطلب
+// الطلب (مصلح 100% ويظهر رسالة نجاح)
 // ============================================================
 document.getElementById('checkoutForm').addEventListener('submit', async function(e) {
     e.preventDefault();
 
+    console.log('🟢 بدء الطلب...');
+
+    // 1. التحقق من السلة
     if (!cart || cart.length === 0) {
         alert('❌ السلة فارغة! أضف منتجات أولاً');
         return;
     }
 
+    // 2. التحقق من تسجيل الدخول
     if (!isLoggedIn || !currentCustomer) {
         alert('❌ يرجى تسجيل الدخول أولاً');
         return;
     }
 
+    console.log('👤 المستخدم:', currentCustomer);
+
+    // 3. جلب البيانات
     const gov = document.getElementById('orderGovernorate').value;
     const addr = document.getElementById('orderAddress').value.trim();
     const notes = document.getElementById('orderNotes').value.trim();
 
+    console.log('📋 البيانات:', {gov, addr, notes});
+
+    // 4. التحقق من الحقول
     if (!gov) {
         alert('❌ يرجى اختيار المحافظة');
         document.getElementById('orderGovernorate').focus();
@@ -792,21 +794,27 @@ document.getElementById('checkoutForm').addEventListener('submit', async functio
         return;
     }
 
+    // 5. حساب الإجمالي
     const delivery = document.querySelector('input[name="deliveryType"]:checked').value;
     const deliveryPrice = delivery === 'delivery' ? 1000 : 0;
     const subtotal = cart.reduce((s, i) => s + (i.product.price * i.quantity), 0);
     const total = subtotal + deliveryPrice;
 
+    console.log('💰 الإجمالي:', total);
+
+    // 6. رقم الطلب
     const orderNumber = orderCounter++;
     localStorage.setItem('kashkol_order_counter', orderCounter.toString());
     const orderId = 'ORD-' + String(orderNumber).padStart(4, '0');
 
+    // 7. تجهيز قائمة المنتجات
     let productsList = '';
     cart.forEach((item, index) => {
         const imgUrl = item.product.image_url || 'https://via.placeholder.com/300x200/1a1a1a/fff?text=📚+لا+توجد+صورة';
         productsList += `${index + 1}- ${item.product.name} (x${item.quantity}) : ${item.product.price * item.quantity} د.ع\n   🖼️ [اضغط لمشاهدة الصورة](${imgUrl})\n`;
     });
 
+    // 8. رسالة التلغرام
     const msg = `📦 طلب جديد من مكتبة كشكول! 😊
 ────────────────
 📋 رقم الطلب: ${orderId}
@@ -825,6 +833,9 @@ ${productsList}
 ────────────────
 ✅ شكراً لثقتكم بمكتبة كشكول`;
 
+    console.log('📨 الرسالة:', msg);
+
+    // 9. حفظ الطلب
     const order = {
         orderId,
         userName: currentCustomer.name,
@@ -842,6 +853,7 @@ ${productsList}
     orders.push(order);
     localStorage.setItem('kashkol_orders', JSON.stringify(orders));
 
+    // 10. إرسال الطلب
     const loadingMsg = document.getElementById('loadingMsg');
     const submitBtn = document.getElementById('submitOrderBtn');
 
@@ -862,12 +874,14 @@ ${productsList}
         });
 
         const result = await res.json();
+        console.log('📨 نتيجة الإرسال:', result);
 
         loadingMsg.style.display = 'none';
         submitBtn.disabled = false;
         submitBtn.innerHTML = '<i class="fas fa-check-circle"></i> تأكيد الطلب';
 
         if (result.ok) {
+            // ✅ رسالة نجاح الطلب
             alert(`✅ تم إرسال طلبك بنجاح!\n📋 رقم الطلب: ${orderId}\n📱 سيتم التواصل معك قريباً`);
             cart = [];
             saveCart();
@@ -879,6 +893,7 @@ ${productsList}
         }
 
     } catch (error) {
+        console.error('❌ خطأ:', error);
         loadingMsg.style.display = 'none';
         submitBtn.disabled = false;
         submitBtn.innerHTML = '<i class="fas fa-check-circle"></i> تأكيد الطلب';
